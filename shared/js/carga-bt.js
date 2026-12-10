@@ -87,6 +87,11 @@ const CARGA_CATS_BT = [
   { id: "refri", label: "Refrigeração", match: _ehRefri },
   { id: "c", label: "Ar condicionado", match: (c) => c.g === "c" },
   {
+    id: "ve",
+    label: "Carregador de veículo elétrico",
+    match: (c) => c.g === "ve",
+  },
+  {
     id: "demais",
     label: "Demais aparelhos",
     match: (c) => (c.g === "b5" && !_ehRefri(c)) || c.g === "f",
@@ -103,7 +108,7 @@ const PRIORIDADE_ACC_NR = {
   5: ["c", "refri", "b3", "b1"], // Clubes
   6: ["il", "c", "refri", "demais"], // Escolas
   7: ["c", "il", "demais", "refri"], // Escritórios, lojas
-  8: ["il", "demais"], // Garagens
+  8: ["ve", "il", "demais"], // Garagens
   9: ["demais", "c", "b2", "il"], // Clínicas, hospitais (raio X em "demais")
   10: ["c", "il"], // Igrejas, templos
   11: ["b3", "refri", "b1", "c"], // Restaurantes, bares

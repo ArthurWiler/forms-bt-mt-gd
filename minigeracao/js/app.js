@@ -1133,7 +1133,12 @@ function _projetarMotoresGD() {
       };
       // Acima do teto da tabela não existe CV tabelado: o kVA declarado É a
       // demanda unitária, sem diversidade (ver calcLinha, calc-demanda.js).
-      if (m.cv === GD_CV_ACIMA) linha.kvaDeclarado = m.kva;
+      // Para a carga instalada (CV × 0,736), o CV equivalente ao kVA
+      // declarado — vazio sem FP/rendimento, e aí vale o próprio kVA.
+      if (m.cv === GD_CV_ACIMA) {
+        linha.kvaDeclarado = m.kva;
+        linha.cvEquiv = _cvEfetivoGD(m);
+      }
       return linha;
     });
 }

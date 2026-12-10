@@ -211,6 +211,25 @@ const CAT = [
   // os perfis de salão de beleza do BT individual (bt/js/perfis-carga.js).
   { n: "Chapinha", w: 200, g: "b5" },
   { n: "Secador de cabelo profissional", w: 2200, g: "b5" },
+  // Carregadores de veículo elétrico (grupo "ve", fator de demanda 1).
+  // `tri`: exige alimentação trifásica, como o motor trifásico.
+  { n: "Carregador de veículo elétrico 2,3 kW", w: 2300, g: "ve" },
+  { n: "Carregador de veículo elétrico AC 3,7 kW", w: 3700, g: "ve" },
+  { n: "Carregador de veículo elétrico AC 7 kW", w: 7000, g: "ve" },
+  { n: "Wallbox de veículo elétrico AC 7,4 kW", w: 7400, g: "ve" },
+  { n: "Wallbox de veículo elétrico AC 11 kW", w: 11000, g: "ve", tri: true },
+  { n: "Wallbox de veículo elétrico AC 22 kW", w: 22000, g: "ve", tri: true },
+  { n: "Carregador de veículo elétrico DC 30 kW", w: 30000, g: "ve", tri: true },
+  { n: "Carregador de veículo elétrico DC 40 kW", w: 40000, g: "ve", tri: true },
+  { n: "Carregador de veículo elétrico DC 50 kW", w: 50000, g: "ve", tri: true },
+  { n: "Carregador de veículo elétrico DC 60 kW", w: 60000, g: "ve", tri: true },
+  { n: "Carregador de veículo elétrico DC 80 kW", w: 80000, g: "ve", tri: true },
+  { n: "Carregador de veículo elétrico DC 90 kW", w: 90000, g: "ve", tri: true },
+  { n: "Carregador de veículo elétrico DC 120 kW", w: 120000, g: "ve", tri: true },
+  { n: "Carregador de veículo elétrico DC 150 kW", w: 150000, g: "ve", tri: true },
+  { n: "Carregador de veículo elétrico DC 180 kW", w: 180000, g: "ve", tri: true },
+  { n: "Carregador de veículo elétrico DC 240 kW", w: 240000, g: "ve", tri: true },
+  { n: "Carregador de veículo elétrico DC 350 kW", w: 350000, g: "ve", tri: true },
 ];
 
 const GL = {
@@ -222,5 +241,6 @@ const GL = {
   b5: "b5 - Demais aparelhos",
   c: "c - Condicionadores de ar",
   f: "f - Raios-X",
+  ve: "Carregadores de veículo elétrico",
 };
-const GO = ["il", "b1", "b2", "b3", "b4", "b5", "c", "f"];
+const GO = ["il", "b1", "b2", "b3", "b4", "b5", "c", "f", "ve"];

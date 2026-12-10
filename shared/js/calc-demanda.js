@@ -23,6 +23,9 @@
    calcBsg, selecionarDisjuntores, fmt2, fmtW).
    ============================================================ */
 
+// 1 CV = 736 W (mesma convenção do MT, mt/js/calculo.js).
+const CV_KW = 0.736;
+
 // Núcleo de cálculo — réplica literal dos useMemo do CalcDemanda React.
 // Puro: recebe {qtds,tipoA,catA,mots,extras} + redeMono e devolve os
 // resultados agregados e o detalhamento por linha de motor/carga adicional.
@@ -81,19 +84,47 @@ function calcDemandaResultados(d, redeMono) {
   // Parcela f) raios-X
   const kwF = itensPorGrupo("f").reduce((s, x) => s + x.q * x.w, 0) / 1e3;
   const rF = { kw: kwF, d: kwF * 0.5 };
+  // Carregadores de veículo elétrico: fator de demanda 1 (operam horas
+  // seguidas na potência máxima).
+  const kwVE = itensPorGrupo("ve").reduce((s, x) => s + x.q * x.w, 0) / 1e3;
+  const rVE = { kw: kwVE, d: kwVE };
   const b = Object.values(rB).reduce((s, x) => s + (x.d || 0), 0);
-  const demandaTotal = rA.d + b + rC.d + rD.d + rF.d;
-  const cargaInstalada =
-    CAT.reduce((s, c, i) => s + (qtds[i] || 0) * c.w, 0) / 1e3;
-  // Um motor trifásico exige alimentação trifásica — oculta mono/bifásicos.
-  const lista = selecionarDisjuntores(demandaTotal, redeMono);
-  const temMotorTri = todos.some(
-    (m) => m.fase === "tri" && (parseInt(m.q) || 0) > 0,
+  const demandaTotal = rA.d + b + rC.d + rD.d + rF.d + rVE.d;
+  // Motores e cargas adicionais entram na carga instalada pela potência
+  // nominal: CV × 0,736 kW. Motor acima do teto (sem CV tabelado) usa o CV
+  // equivalente que o dono projeta em `cvEquiv`; sem ele, o kVA declarado.
+  const kwMotor = (m) => {
+    const cv = parseFloat(isFinite(parseFloat(m.cvEquiv)) ? m.cvEquiv : m.cv);
+    if (isFinite(cv)) return cv * CV_KW;
+    const decl = parseFloat(m.kvaDeclarado);
+    return isFinite(decl) ? decl : 0;
+  };
+  const kwMotores = todos.reduce(
+    (s, m) => s + (parseInt(m.q) || 0) * kwMotor(m),
+    0,
   );
-  const disjuntores = temMotorTri
+  const cargaInstalada =
+    CAT.reduce((s, c, i) => s + (qtds[i] || 0) * c.w, 0) / 1e3 + kwMotores;
+  // Um motor ou carregador trifásico exige alimentação trifásica — oculta
+  // mono/bifásicos.
+  const lista = selecionarDisjuntores(demandaTotal, redeMono);
+  const temCargaTri =
+    todos.some((m) => m.fase === "tri" && (parseInt(m.q) || 0) > 0) ||
+    CAT.some((c, i) => c.tri && (qtds[i] || 0) > 0);
+  const disjuntores = temCargaTri
     ? lista.filter((x) => x.tipo === "tri")
     : lista;
-  return { rA, rB, rC, rD, rF, demandaTotal, cargaInstalada, disjuntores };
+  return {
+    rA,
+    rB,
+    rC,
+    rD,
+    rF,
+    rVE,
+    demandaTotal,
+    cargaInstalada,
+    disjuntores,
+  };
 }
 
 function montarCalcDemanda(container, cfg) {
