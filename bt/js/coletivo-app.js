@@ -2727,6 +2727,12 @@ function renderDadosProjeto() {
       },
     );
 
+  // Rede no interior do condomínio (1ª opção): aviso do PART.
+  const avisoPart = $("#projetoAvisoPart");
+  if (avisoPart)
+    avisoPart.style.display =
+      state.atend.disponibilizacaoEnergia === OPCS_DISP[0] ? "" : "none";
+
   // Disjuntores gerais do empreendimento e do condomínio: só quando a energia
   // é disponibilizada apenas na portaria do condomínio (segunda opção).
   const gerais = $("#projetoDisjGerais");
