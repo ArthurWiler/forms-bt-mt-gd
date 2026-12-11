@@ -26,9 +26,30 @@ const ATIVIDADE_IRRIGACAO = "Irrigação";
    (Residencial/Comercial/Industrial) passa a ser DERIVADA dele, para o PDF,
    o método ND-5.2 e as famílias de perfil seguirem lendo a mesma chave.
    O ramo da atividade virou texto livre e não entra na conta. */
+// Tipos do formulário Rural (BT), pelas subclasses rurais da ANEEL. Cada um
+// diz a atividade derivada (família de perfis, PDF) e a categoria da Tabela 11
+// que entra no cálculo de demanda (catA null = cálculo residencial).
+const TIPOS_PROPRIEDADE_RURAL = [
+  // "Rural" = moradia na zona rural: cálculo residencial.
+  { d: "Rural", atividade: "Residencial", catA: null },
+  {
+    d: "Agropecuária (lavoura, criação, granja)",
+    atividade: "Rural",
+    catA: 0,
+  },
+  { d: "Agroindústria", atividade: "Industrial", catA: 0 },
+  { d: "Aquicultura", atividade: "Rural", catA: 0 },
+  { d: "Escola agrotécnica", atividade: "Comercial", catA: 6 },
+  {
+    d: "Outros (comércio ou serviço na zona rural)",
+    atividade: "Comercial",
+    catA: 14,
+  },
+];
 // Opções do select; `classe` restringe aos tipos de um card travado.
 function tiposPropriedade(classe) {
   const t11 = TABELA_11.map((c) => c.d);
+  if (classe === "Rural") return TIPOS_PROPRIEDADE_RURAL.map((t) => t.d);
   if (classe === "Residencial") return ["Residencial"];
   if (classe === "Industrial") return [t11[0]];
   if (classe === "Comercial") return t11.slice(1);
@@ -41,6 +62,8 @@ function infoTipoPropriedade(tipo) {
   if (tipo === "Residencial") return { atividade: "Residencial", catA: null };
   if (tipo === ATIVIDADE_IRRIGACAO)
     return { atividade: ATIVIDADE_IRRIGACAO, catA: 0 };
+  const rural = TIPOS_PROPRIEDADE_RURAL.find((t) => t.d === tipo);
+  if (rural) return { atividade: rural.atividade, catA: rural.catA };
   const i = TABELA_11.findIndex((c) => c.d === tipo);
   if (i < 0) return { atividade: "", catA: null };
   return { atividade: i === 0 ? "Industrial" : "Comercial", catA: i };

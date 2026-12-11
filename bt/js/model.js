@@ -247,10 +247,6 @@ const blocoPadrao = (i) => ({
   ucs: [ucTorrePadrao(0)],
 });
 
-
-
-
-
 // ============================================================
 // CATÁLOGO DE MODALIDADES (tela inicial)
 // Cada modalidade aplica uma pré-configuração ao fluxo BT.
@@ -300,13 +296,13 @@ const SEC_BT = {
     {
       id: "rural",
       formType: "individual",
-      nome: "Rural | Residencial, Comercial, Industrial",
+      nome: "Rural | Agropecuária, Agroindústria, Irrigação",
       img: "imgs/img_rural.webp",
       status: "ok",
       travaZonaRural: true, // zona de localização fixa em Rural (não editável)
-      // A categoria Rural NÃO trava nem força a "Atividade principal": o usuário
-      // escolhe livremente entre Residencial/Comercial/Industrial e o tipo de
-      // carga deriva sempre da atividade (res ou nr + categoria da Tabela 11).
+      // O Tipo de propriedade do rural é a lista TIPOS_PROPRIEDADE_RURAL
+      // (shared/js/carga-bt.js), escolhida pelo usuário; o tipo de carga deriva
+      // dela (res ou nr + categoria da Tabela 11).
       // Zona travada em Rural e limite de 2 UCs — a 2ª sempre de irrigação.
       solicitacoesPermitidas: SOLICITACOES_INDIVIDUAIS,
       prefill: {

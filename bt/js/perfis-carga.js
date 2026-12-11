@@ -189,6 +189,33 @@ const PERFIS_CARGA = {
       mots: [{ fase: "tri", cv: "5", min: 2, max: 2 }],
     },
   ],
+  // Formulário Rural: Agropecuária e Aquicultura (atividade "Rural").
+  rural: [
+    {
+      id: "rur-pequena",
+      titulo: "Propriedade rural pequena",
+      desc: "Para sítios e pequenas criações, com bomba d’água monofásica, freezer e iluminação de galpão.",
+      catA: 0,
+      itens: [
+        { n: "Lâmpada LED 18W", min: 4, max: 8 },
+        { n: "Geladeira comum", min: 1, max: 1 },
+        { n: "Freezer horiz. médio", min: 1, max: 1 },
+      ],
+      mots: [{ fase: "mono", cv: "1", min: 1, max: 1 }],
+    },
+    {
+      id: "rur-media",
+      titulo: "Propriedade rural de médio porte",
+      desc: "Para granjas, aviários e ordenha, com motores trifásicos para ração, ordenha e ventilação.",
+      catA: 0,
+      itens: [
+        { n: "Lâmpada LED 18W", min: 10, max: 20 },
+        { n: "Freezer horiz. grande", min: 1, max: 2 },
+        { n: "Ventilador", min: 2, max: 4 },
+      ],
+      mots: [{ fase: "tri", cv: "3", min: 1, max: 2 }],
+    },
+  ],
   // 2ª UC do pedido rural (atividade fixa "Irrigação").
   irrigacao: [
     {
@@ -223,6 +250,7 @@ function familiaPerfisBT(u) {
   const a = u.atividade || "";
   if (a === "Residencial") return "residencial";
   if (a === ATIVIDADE_IRRIGACAO) return "irrigacao";
+  if (a === "Rural") return "rural";
   if (a === "Industrial") return "industrial";
   if (a === "Comercial") return _ehSalaoBT(u) ? "salao" : "comercial";
   return "";

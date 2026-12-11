@@ -666,15 +666,31 @@ function _ucIdentificacao(u, ui) {
       ),
     );
   }
-  // Tipo de propriedade = Residencial + categorias da Tabela 11 (urbano e
-  // rural): é ele que define o cálculo de demanda (shared/js/carga-bt.js).
+  // Tipo de propriedade = Residencial + categorias da Tabela 11 (urbano) ou
+  // os tipos rurais (TIPOS_PROPRIEDADE_RURAL): é ele que define o cálculo de
+  // demanda (shared/js/carga-bt.js).
   // Card travado numa classe só oferece os tipos dela; com um tipo único o
   // select já vem escolhido e bloqueado. A irrigação rural é fixa.
+  // O formulário Rural tem lista própria (subclasses rurais). Rascunho rural
+  // de antes, com "Residencial" (urbano) ou "Residencial rural" (nome antigo):
+  // vira "Rural"; os demais voltam a vazio para o usuário escolher de novo.
   const opcoesTipo = irrigacaoFixa
     ? [ATIVIDADE_IRRIGACAO]
-    : tiposPropriedade(atividadeBloqueada ? _prefAtividade : "");
+    : ruralBT()
+      ? tiposPropriedade("Rural")
+      : tiposPropriedade(atividadeBloqueada ? _prefAtividade : "");
   if (opcoesTipo.length === 1 && tipoPropriedadeDe(u) !== opcoesTipo[0])
     aplicarTipoPropriedade(u, opcoesTipo[0]);
+  else if (
+    ruralBT() &&
+    !irrigacaoFixa &&
+    tipoPropriedadeDe(u) &&
+    !opcoesTipo.includes(tipoPropriedadeDe(u))
+  )
+    aplicarTipoPropriedade(
+      u,
+      /^Residencial( rural)?$/.test(tipoPropriedadeDe(u)) ? opcoesTipo[0] : "",
+    );
   const selTipo = _selectDe(
     opcoesTipo,
     tipoPropriedadeDe(u),
@@ -1178,7 +1194,7 @@ function validacaoObrigatoriosBT() {
 // uma etapa própria (referência do Figma da trilha, com 8 passos), separada do
 // endereço — daí `dados` e `atend` apontarem para etapas diferentes.
 const PG = { prop: 1, dados: 2, atend: 3, cargas: 4, armaz: 4, corr: 5 };
-// Residencial ou a categoria da Tabela 11 (urbano e rural).
+// Residencial ou a categoria da Tabela 11 (urbano); tipo rural (rural).
 const tipoPropriedadeBT = (u) => tipoPropriedadeDe(u);
 // Ramo (texto livre) só existe nos imóveis não residenciais — a irrigação
 // rural não pergunta.
