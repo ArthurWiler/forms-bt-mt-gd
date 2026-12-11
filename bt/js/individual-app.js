@@ -672,8 +672,9 @@ function _ucIdentificacao(u, ui) {
   // Card travado numa classe só oferece os tipos dela; com um tipo único o
   // select já vem escolhido e bloqueado. A irrigação rural é fixa.
   // O formulário Rural tem lista própria (subclasses rurais). Rascunho rural
-  // de antes, com "Residencial" (urbano) ou "Residencial rural" (nome antigo):
-  // vira "Rural"; os demais voltam a vazio para o usuário escolher de novo.
+  // de antes, com "Residencial" (urbano), "Residencial rural" ou "Rural"
+  // (nomes antigos): vira "Produtor rural"; os demais voltam a vazio para o
+  // usuário escolher de novo.
   const opcoesTipo = irrigacaoFixa
     ? [ATIVIDADE_IRRIGACAO]
     : ruralBT()
@@ -689,7 +690,7 @@ function _ucIdentificacao(u, ui) {
   )
     aplicarTipoPropriedade(
       u,
-      /^Residencial( rural)?$/.test(tipoPropriedadeDe(u)) ? opcoesTipo[0] : "",
+      /^(Residencial( rural)?|Rural)$/.test(tipoPropriedadeDe(u)) ? opcoesTipo[0] : "",
     );
   const selTipo = _selectDe(
     opcoesTipo,

@@ -30,8 +30,8 @@ const ATIVIDADE_IRRIGACAO = "Irrigação";
 // diz a atividade derivada (família de perfis, PDF) e a categoria da Tabela 11
 // que entra no cálculo de demanda (catA null = cálculo residencial).
 const TIPOS_PROPRIEDADE_RURAL = [
-  // "Rural" = moradia na zona rural: cálculo residencial.
-  { d: "Rural", atividade: "Residencial", catA: null },
+  // "Produtor rural" = moradia na zona rural: cálculo residencial.
+  { d: "Produtor rural", atividade: "Residencial", catA: null },
   {
     d: "Agropecuária (lavoura, criação, granja)",
     atividade: "Rural",
