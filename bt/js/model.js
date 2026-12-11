@@ -350,7 +350,7 @@ const SEC_BT = {
     },
     {
       id: "loteamento",
-      nome: "Loteamento",
+      nome: "Loteamento | Chacreamento",
       img: "imgs/img_loteamento.webp",
       status: "link",
       href: "loteamento/",
