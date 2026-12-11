@@ -214,30 +214,47 @@ const DOC_TERRA_INDIGENA = {
     "Observação: Caso o processo de demarcação das terras ainda não tenha sido concluído, a solicitação poderá ser protocolada pelo procedimento padrão, como atendimento rural comum, sem enquadramento como comunidade indígena.",
   ],
 };
+/* ---- Área embargada pelo Sisema — auto de infração estadual ----
+   Área autuada pela fiscalização estadual com penalidade de embargo ou
+   suspensão de atividades (mesmo texto do simulador de carga do atendente).
+   É IMPEDITIVA: não há documento a anexar, só a mensagem de recusa (só
+   `notas`, como a RL averbada). O nº do AI entra na frase de localização
+   via nomeFeicao da camada. Nos formulários mostra a mensagem e o aceite,
+   sem travar o avanço — mesma regra da RL averbada. */
+const DOC_AREA_EMBARGADA = {
+  chave: "embargo",
+  impeditiva: true,
+  bullets: [],
+  notas: [
+    "Em atendimento à sua solicitação, identificamos que o ponto para a ligação de energia elétrica encontra-se em área embargada pelo órgão ambiental estadual (Sisema), conforme Auto de Infração indicado acima. Sendo assim não podemos realizar o fornecimento de energia elétrica a essa unidade consumidora.",
+  ],
+};
 // Reserva Legal (CAR) — as exigências VARIAM pelo status do cadastro
-// (campo nom_tema da camada bases:mg_reserva_legal): Averbada é impeditiva;
-// Proposta e Aprovada e não Averbada pedem a realocação no registro/CAR.
+// (campo nom_tema da camada bases:mg_reserva_legal): Averbada e Aprovada e
+// não Averbada são impeditivas, com o mesmo texto (decisão do usuário em
+// 11/12/2026); Proposta pede o Instrumento Particular de Servidão, com a
+// ciência da retificação da reserva.
 const DOC_RL_AVERBADA = {
+  impeditiva: true,
   bullets: [],
   notas: [
     "Em atendimento à sua solicitação, identificamos que o ponto para a ligação de energia elétrica encontra-se em uma área de reserva legal averbada de interesse de preservação ambiental, definidas pela lei federal 12.651/2012. Sendo assim não podemos realizar o fornecimento de energia elétrica a essa unidade consumidora.",
   ],
 };
 const DOC_RL_PROPOSTA = {
-  bullets: [
-    "Constar realocação da reserva no registro do imóvel ou CAR, em processo de ou concluída.",
+  bullets: [],
+  notas: [
+    "A conexão foi solicitada em área de interesse de preservação ambiental de uma reserva legal, nos termos da Lei Federal nº 12.651/2012. Informamos que para o prosseguimento da solicitação, deverá ser estabelecido e assinado o Instrumento Particular de Servidão, no qual o proprietário do imóvel deverá declarar estar ciente de que será necessária a retificação da Reserva Legal Proposta, em razão da intervenção na área. A assinatura do referido instrumento formalizará a ciência e a concordância do proprietário quanto à necessidade de adequação da Reserva Legal.",
   ],
-  notas: [],
 };
 // Seleciona o bloco de documentos da RL pelo status (nom_tema) da feição.
 // Retorna null quando o status é desconhecido (só a frase de localização).
 function _docsReservaLegal(props) {
   const t =
     props && props.nom_tema != null ? String(props.nom_tema).trim() : "";
-  if (/averbada/i.test(t) && !/n[ãa]o\s+averbada/i.test(t))
-    return DOC_RL_AVERBADA;
-  if (/aprovada\s+e\s+n[ãa]o\s+averbada/i.test(t) || /proposta/i.test(t))
-    return DOC_RL_PROPOSTA;
+  // "Averbada" e "Aprovada e não Averbada": ambas contêm "averbada".
+  if (/averbada/i.test(t)) return DOC_RL_AVERBADA;
+  if (/proposta/i.test(t)) return DOC_RL_PROPOSTA;
   return null;
 }
 
@@ -295,12 +312,27 @@ const SISEMA_CAMADAS = [
     documentos: DOC_TERRA_INDIGENA,
   },
   {
+    // Catálogo IDE-Sisema (Fiscalização Ambiental › Áreas Embargadas (Semad)):
+    // ~11,5 mil polígonos, atualização mensal. A feição não tem campo de
+    // nome — o rótulo é o nº do auto de infração (num_ai, ex.: "718783/2026").
+    id: "embargo",
+    rotulo: "Área Embargada pelo Sisema",
+    typeName: "IDE:ide_2304_mg_areas_embargadas_sisema_pol",
+    tipoNome: "Área Embargada pelo Sisema",
+    documentos: DOC_AREA_EMBARGADA,
+    nomeFeicao: (p) => {
+      const ai = p && p.num_ai != null ? String(p.num_ai).trim() : "";
+      return ai ? "Auto de Infração nº " + ai : null;
+    },
+  },
+  {
     id: "rl",
     rotulo: "Reserva Legal (CAR)",
     typeName: "bases:mg_reserva_legal",
     tipoNome: "Reserva Legal",
-    // Varia por status (nom_tema): Proposta / Aprovada e não Averbada /
-    // Averbada. Resolvido por feição em _areasRestricao.
+    // Varia por status (nom_tema): Proposta / Averbada (Aprovada e não
+    // Averbada tem o texto da Averbada). Resolvido por feição em
+    // _areasRestricao.
     documentos: _docsReservaLegal,
     wfs: AGROTAG_WFS,
     version: AGROTAG_VERSION,
