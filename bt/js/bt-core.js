@@ -83,6 +83,8 @@ function propPadrao() {
     cliente: "",
     filiacao: "",
     email: "",
+    // E-mail adicional, opcional (etapa de contato/dados pessoais).
+    emailAdicional: "",
     rg: "",
     nasc: "",
     celular: "",

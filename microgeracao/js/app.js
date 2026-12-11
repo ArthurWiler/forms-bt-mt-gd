@@ -1297,6 +1297,9 @@ function onSolicitacao() {
   // o disjuntor "atual" em onEdifTipoGD().
   const instBox = $("#instalacaoUCBox");
   if (instBox) instBox.style.display = state.solicitacao && !nova ? "" : "none";
+  // Ao ocultar na ligação nova, o número digitado antes é APAGADO: escondido,
+  // ele seguiria até a prévia e o PDF.
+  if (nova && state.instalacao) aplicarPatch({ instalacao: "" });
   // #mudancaLocalBox (etapa 5): mesma lógica da UC existente — numa ligação
   // nova o padrão ainda será construído, então não há local a mudar. Ao
   // ocultar, força "Não" e fecha o bloco de endereço do novo local: sem isso

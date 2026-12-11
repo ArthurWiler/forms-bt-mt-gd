@@ -196,6 +196,16 @@
                 <span id="status-email" class="field-hint"></span>
               </div>
               <div class="field">
+                <label>E-mail adicional</label>
+                <input
+                  data-k="emailAdicional"
+                  placeholder="nome@exemplo.com"
+                  oninput="limparErroCampo(this, 'status-emailAdicional')"
+                  onblur="onEmail('emailAdicional')"
+                />
+                <span id="status-emailAdicional" class="field-hint"></span>
+              </div>
+              <div class="field">
                 <label
                   >Celular
                   <span class="req">*</span>
@@ -267,6 +277,7 @@
                 <select data-k="tipo">
                   <option value=""></option>
                   <option>Loteamento</option>
+                  <option>Chacreamento</option>
                   <option>Condomínio fechado horizontal</option>
                 </select>
               </div>
@@ -274,7 +285,13 @@
                    mesmo campo "Início de Uso" do MT: o input[type=month] nativo
                    desenha um placeholder que não sai e só abre pelo indicador. -->
               <div class="field">
-                <label>Data de entrada de carga ou inauguração</label>
+                <!-- Opcional: o input hidden do data-mesano escapa do
+                     form-marcadores (não ganha data-req nem o sufixo), então
+                     o "(opcional)" vem escrito aqui. -->
+                <label
+                  >Data de entrada de carga ou inauguração
+                  <span class="opt">(opcional)</span></label
+                >
                 <input type="hidden" data-k="dataEntrada" data-mesano />
               </div>
               <div class="field">
@@ -287,11 +304,22 @@
               </div>
               <div class="field">
                 <label>Município <span class="req">*</span></label>
-                <input type="text" data-k="municipio" placeholder=" " />
+                <input
+                  type="text"
+                  data-k="municipio"
+                  placeholder=" "
+                  onblur="onMunicipioLote()"
+                />
               </div>
               <div class="field">
                 <label>Estado <span class="req">*</span></label>
-                <input type="text" data-k="estado" value="MG" placeholder=" " />
+                <input
+                  type="text"
+                  data-k="estado"
+                  value="MG"
+                  placeholder=" "
+                  onblur="onMunicipioLote()"
+                />
               </div>
             </div>
 

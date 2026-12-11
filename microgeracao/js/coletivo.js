@@ -531,6 +531,9 @@ function gdRenderUcs() {
             u.solicitacao,
             (v) => {
               u.solicitacao = v;
+              // Ligação nova não tem instalação existente: o campo some e o
+              // número digitado antes não pode seguir no estado.
+              if (v === "Conexão Nova") u.instalacao = "";
               gdRenderUcs();
               gdAtualizarCargasColetivo();
             },

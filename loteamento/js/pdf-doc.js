@@ -42,6 +42,7 @@ function _pdfBlocosLoteamento(S) {
   B.campos([["Nome", S.nome, 3]]);
   B.campos([
     ["E-mail", S.email],
+    ["E-mail adicional", S.emailAdicional],
     ["Celular", S.celular],
   ]);
 

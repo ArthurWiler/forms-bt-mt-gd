@@ -1335,6 +1335,8 @@ function renderPreviaBT() {
   let h = `<div class="previa-grid">`;
   h += pvCampoBT("Nome", p.nome, PG.prop, true);
   h += pvCampoBT("E-mail", p.email, PG.prop);
+  if (p.emailAdicional)
+    h += pvCampoBT("E-mail adicional", p.emailAdicional, PG.prop);
   h += pvCampoBT("Celular", p.celular, PG.prop);
   h += p.estrangeiro
     ? pvCampoBT("Nº do RNE/RNM", p.rne, PG.prop)
@@ -1349,9 +1351,12 @@ function renderPreviaBT() {
   // Endereço da unidade consumidora: um só para todos os imóveis. Sem
   // "Complemento": a etapa não o pede mais — o complemento é de cada imóvel
   // e sai na seção "Imóvel e atendimento".
+  // "Área" é informativa: vem do card (zona do pedido), sem campo próprio —
+  // por isso não leva lápis.
   h = `<div class="previa-grid">`;
   if (!rural) {
-    h += pvCampoBT("CEP", o.cep, PG.dados, true);
+    h += pvCampoBT("CEP", o.cep, PG.dados);
+    h += pvCampoBT("Área", "Urbana");
     h += pvCampoBT("Endereço", o.endereco, PG.dados);
     h += pvCampoBT("Número", o.num, PG.dados);
     h += pvCampoBT("Bairro", o.bairro, PG.dados);
@@ -1360,6 +1365,7 @@ function renderPreviaBT() {
   } else {
     h += pvCampoBT("Município", o.cidade, PG.dados);
     h += pvCampoBT("Estado", o.estado, PG.dados);
+    h += pvCampoBT("Área", "Rural");
     h += pvCampoBT(
       "Distrito / Comunidade / Região",
       o.distritoComunidade,

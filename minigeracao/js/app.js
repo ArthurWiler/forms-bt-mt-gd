@@ -987,6 +987,9 @@ function onSolicitacao() {
   const instBox = $("#instalacaoUCBox");
   if (instBox)
     instBox.style.display = state.solicitacao && !nova ? "" : "none";
+  // Ao ocultar na ligação nova, o número digitado antes é APAGADO: escondido,
+  // ele seguiria até o PDF.
+  if (nova && state.instalacao) aplicarPatch({ instalacao: "" });
   // Regra 11: GD existente COM alteração ⇒ potência de geração atual (etapa 5).
   // Fora dessa solicitação o valor é APAGADO: ele é descontado da potência da
   // garantia de fiel cumprimento e não pode seguir valendo escondido.

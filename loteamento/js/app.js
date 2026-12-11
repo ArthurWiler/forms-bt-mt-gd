@@ -369,6 +369,31 @@ function sincronizarMapaComCoordenadas(lat, lng, imediato) {
   else _mapaObraDebounce = setTimeout(atualizar, 600);
 }
 
+/* ===== Município → mapa (mesma regra do rural do BT, bt-core.js) =====
+   O Município só leva o mapa até a cidade (bboxMunicipioBR, geo.js) para o
+   usuário marcar o empreendimento — não cria pino nem move um já posto. */
+let _loteLastMunKey = "";
+let _loteMunDebounce = null;
+async function enquadrarMunicipioLote() {
+  if (!mapaObra || typeof bboxMunicipioBR !== "function") return;
+  if (_nDig(state.latitude) >= 5 && _nDig(state.longitude) >= 5) return;
+  const mun = String(state.municipio || "").trim();
+  const uf = String(state.estado || "").trim();
+  const key = [mun, uf].join("|").toLowerCase();
+  if (!mun || _loteLastMunKey === key) return;
+  const bb = await bboxMunicipioBR(mun, uf);
+  if (!bb || !mapaObra) return;
+  _loteLastMunKey = key;
+  mapaObra.fitBounds([
+    [bb.s, bb.w],
+    [bb.n, bb.e],
+  ]);
+}
+function onMunicipioLote() {
+  clearTimeout(_loteMunDebounce);
+  _loteMunDebounce = setTimeout(enquadrarMunicipioLote, 800);
+}
+
 /* ===== Validação de e-mail / telefone ===== */
 function _validarEmail(v) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
@@ -559,6 +584,9 @@ function renderPreview() {
       "Dados para contato",
       pvCampo("Nome", state.nome, { full: true, step: 1 }) +
         pvCampo("E-mail", state.email, { step: 1 }) +
+        (state.emailAdicional
+          ? pvCampo("E-mail adicional", state.emailAdicional, { step: 1 })
+          : "") +
         pvCampo("Celular", state.celular, { step: 1 }),
     ),
     pvSecao(

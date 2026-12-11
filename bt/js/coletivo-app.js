@@ -1255,7 +1255,9 @@ const SOLICITACOES_UC_COLETIVO = [
 const _mudaComplemento = (u) =>
   u.solicitacao === "Alteração de Carga" && !!u.mudaComplemento;
 // Valor do select a partir da UC, e o inverso para todas as UCs do grupo `g`
-// (o novo complemento é de cada unidade e some fora da mudança).
+// (o novo complemento é de cada unidade e some fora da mudança; o nº da
+// instalação some na ligação nova — o campo sai da tela, e o valor digitado
+// antes não pode seguir escondido até o PDF).
 const _solicitacaoUC = (u) =>
   _mudaComplemento(u) ? SOL_MUDA_COMPLEMENTO : u.solicitacao;
 function _definirSolicitacao(ucs, g, v) {
@@ -1265,6 +1267,7 @@ function _definirSolicitacao(ucs, g, v) {
     u.solicitacao = muda ? "Alteração de Carga" : v;
     u.mudaComplemento = muda;
     if (!muda) u.novoComplemento = "";
+    if (v === "Conexão Nova") u.instalacao = "";
   });
 }
 function renderUcsColetivo() {
@@ -3137,9 +3140,10 @@ function validacaoObrigatoriosColetivo() {
 // Tabela de unidades da prévia — a MESMA nas duas modalidades (svg8 de
 // 21/10/2026): identificação, complemento, tipo de pedido, atividade, área,
 // carga prevista e disjuntor, com o lápis levando de volta à etapa de edição.
-// Lista TODAS as unidades, sem paginação.
+// Lista TODAS as unidades, sem paginação. Sem coluna "Norma" (pedido de
+// 11/12/2026): a medição separada do híbrido se reconhece pela identificação
+// ("Medição separada N"), e o nº predial próprio vai junto do complemento.
 function _mkPreviaTabelaUCs(ucs, etapa) {
-  const hibrido = hibridoF();
   const wrap = document.createElement("div");
   wrap.className = "previa-tabela-wrap";
   const linhas = ucs
@@ -3159,19 +3163,15 @@ function _mkPreviaTabelaUCs(ucs, etapa) {
       const sol = SOLICITACOES_UC_COLETIVO.find(
         ([v]) => v === _solicitacaoUC(u),
       );
-      const compl = _mudaComplemento(u)
-        ? `${u.complemento || "—"} → ${u.novoComplemento || "—"}`
-        : u.complemento || "—";
-      // Híbrido: norma da UC e, na medição separada (ND 5.1), o nº predial
-      // próprio, quando houver.
-      const norma = !hibrido
-        ? ""
-        : `<td>ND ${u.nd}${u.nd === "5.1" && u.nPredial ? ` · nº ${u.nPredial}` : ""}</td>`;
+      const compl =
+        (_mudaComplemento(u)
+          ? `${u.complemento || "—"} → ${u.novoComplemento || "—"}`
+          : u.complemento || "—") +
+        (u.nd === "5.1" && u.nPredial ? ` · nº ${u.nPredial}` : "");
       return (
         `<tr>` +
         `<td>${rotulo}</td>` +
         `<td>${compl}</td>` +
-        norma +
         `<td>${(sol && sol[1]) || u.solicitacao || "—"}</td>` +
         `<td>${u.atividade || "—"}</td>` +
         `<td>${area}</td>` +
@@ -3185,7 +3185,7 @@ function _mkPreviaTabelaUCs(ucs, etapa) {
     .join("");
   wrap.innerHTML =
     `<table class="previa-tabela"><thead><tr>` +
-    `<th>Unidade</th><th>Complemento</th>${hibrido ? "<th>Norma</th>" : ""}<th>Solicitação</th><th>Atividade</th>` +
+    `<th>Unidade</th><th>Complemento</th><th>Solicitação</th><th>Atividade</th>` +
     `<th>Área</th><th>Carga prevista</th><th>Disjuntor</th>` +
     `</tr></thead><tbody>${linhas}</tbody></table>`;
   return wrap;
@@ -3421,6 +3421,8 @@ function renderPreviaColetivo() {
   let html = `<div class="previa-secao"><h4 class="previa-secao-titulo">Dados para contato</h4><div class="previa-grid">`;
   html += pvCampoBT("Nome", p.nome, PG.tipo, true);
   html += pvCampoBT("E-mail", p.email, PG.tipo);
+  if (p.emailAdicional)
+    html += pvCampoBT("E-mail adicional", p.emailAdicional, PG.tipo);
   html += pvCampoBT("Celular", p.celular, PG.tipo);
   html += `</div></div><hr class="previa-divider" />`;
 
@@ -3435,9 +3437,11 @@ function renderPreviaColetivo() {
   );
   html += pvCampoBT(pf ? "CPF" : "CNPJ", p.cpfCnpj, PG.empr);
   html += pvCampoBT("Nº ART/TRT do projeto", o.art, PG.empr);
-  // Sem "Área do empreendimento": coletivo e torres são sempre urbanos
-  // (obra.localizacao fixo em "Urbano"), a etapa não pergunta.
+  // Coletivo e torres são sempre urbanos (obra.localizacao fixo em
+  // "Urbano"): a etapa não pergunta, e a "Área" sai só como informação,
+  // sem lápis, logo depois do CEP.
   html += pvCampoBT("CEP", o.cep, PG.empr);
+  html += pvCampoBT("Área", "Urbana");
   html += pvCampoBT("Endereço", o.endereco, PG.empr);
   html += pvCampoBT("Número", o.num, PG.empr);
   html += pvCampoBT("Bairro", o.bairro, PG.empr);
@@ -3682,8 +3686,8 @@ async function exportarPdfBT() {
     trocaDisjGeral: trocaDisjGeralF(),
     hibrido: hibridoF(),
     ucsDet: [],
-    // Medição separada (híbrido) entra nas tabelas de unidades, com a coluna
-    // Norma; os totais (demanda/carga/disjuntor geral) são só da torre.
+    // Medição separada (híbrido, nd "5.1") vai junto, mas o PDF a separa numa
+    // seção própria; os totais (demanda/carga/disjuntor geral) são só da torre.
     ucBlocos: state.ucBlocos.concat(hibridoF() ? state.ucs51 : []),
     blocos: state.blocos,
     totalUcsEmpreendimento: totalUcsEmpreendimentoF(),

@@ -50,13 +50,14 @@ function _pdfUtmBT(obra) {
 }
 
 /* "Dados para contato" — a mesma abertura nas três modalidades
-   (svg_1 de cada mock): o nome ocupa a linha inteira e e-mail e
-   celular dividem a seguinte. */
+   (svg_1 de cada mock): o nome ocupa a linha inteira e e-mail, e-mail
+   adicional (opcional — some quando vazio) e celular dividem a seguinte. */
 function _pdfContatoBT(B, prop) {
   B.secao("Dados para contato");
   B.campos([["Nome", prop.nome, 3]]);
   B.campos([
     ["E-mail", prop.email],
+    ["E-mail adicional", prop.emailAdicional],
     ["Celular", prop.celular],
   ]);
 }
@@ -64,7 +65,9 @@ function _pdfContatoBT(B, prop) {
 /* Endereço numa linha só, como o campo "Endereço" dos mocks
    ("Rua …, 530, apto. 202, bloco 4, Nova Gameleira, Belo Horizonte -
    MG, CEP 30510420"). O rural não tem logradouro: a linha é município,
-   estado, distrito e nome da propriedade (individual/svg_2). */
+   estado, distrito e nome da propriedade (individual/svg_2).
+   A área fecha a linha, depois do CEP: vem do card (zona do individual;
+   coletivo e torres são sempre urbanos) — informativa, sem campo. */
 function _pdfEnderecoLinhaBT(obra, rural) {
   const o = obra || {};
   const partes = rural
@@ -77,6 +80,7 @@ function _pdfEnderecoLinhaBT(obra, rural) {
         [o.cidade, o.estado].filter((x) => !_pdfVazio(x)).join(" - "),
         _pdfVazio(o.cep) ? "" : "CEP " + o.cep,
       ];
+  partes.push(rural ? "Área rural" : "Área urbana");
   return partes.filter((x) => !_pdfVazio(x)).join(", ");
 }
 
@@ -380,13 +384,33 @@ function _pdfBlocosMultiTorresBT(S) {
    identificação da torre (ver bt/js/coletivo-app.js).
    ============================================================ */
 
+/* Nº da instalação só fora da ligação nova: o campo some da tela quando a
+   unidade vira "Conexão Nova", e um número digitado antes não pode
+   reaparecer no papel (coletivo-app.js também o apaga na troca). */
+const _instalacaoUC = (u) =>
+  u.solicitacao === "Conexão Nova" ? "" : u.instalacao;
+
+/* Rótulo do tipo de pedido de uma unidade do coletivo, com os mesmos
+   textos do select da etapa (SOLICITACOES_UC_COLETIVO). */
+function _solicitacaoColetivoPdf(u) {
+  if (u.solicitacao === "Alteração de Carga" && u.mudaComplemento)
+    return "Alteração de Carga com mudança no complemento";
+  return (
+    {
+      "Conexão Nova": "Ligação nova",
+      "Alteração de Carga": "Alteração de carga",
+      "Caixa Existente sem Alteração": "Imóvel existente sem alteração",
+    }[u.solicitacao] || u.solicitacao
+  );
+}
+
 function _pdfBlocosColetivoBT(S) {
   const {
     prop = {},
     atend = {},
+    obra = {},
     ucBlocos = [],
     blocos = [],
-    hibrido,
     modoCalculadora,
     prevTotalKw,
     demandaTotalGeral,
@@ -476,7 +500,12 @@ function _pdfBlocosColetivoBT(S) {
 
      A alteração de carga não cabe numa linha de tabela: ela traz
      nº da instalação, ramo de atividade e o disjuntor que está lá
-     hoje. Por isso ganha um bloco por unidade, e não uma lista. */
+     hoje. Por isso ganha um bloco por unidade, e não uma lista.
+
+     A medição separada do híbrido (nd "5.1") fica FORA desses grupos:
+     ganha a sua própria seção no fim, um bloco por unidade, como a
+     alteração de carga (pedido de 11/12/2026). */
+  const medSeparada = (u) => u.nd === "5.1";
   const GRUPOS_UC = [
     { tipo: "Conexão Nova", prefixo: "Unidades com pedidos para ", forte: "ligação nova" },
     {
@@ -495,7 +524,7 @@ function _pdfBlocosColetivoBT(S) {
   GRUPOS_UC.forEach((g) => {
     const doGrupo = ucBlocos
       .map((u, ui) => ({ u, ui }))
-      .filter(({ u }) => u.solicitacao === g.tipo);
+      .filter(({ u }) => !medSeparada(u) && u.solicitacao === g.tipo);
     if (!doGrupo.length) return;
 
     B.filete();
@@ -510,28 +539,21 @@ function _pdfBlocosColetivoBT(S) {
         [
           "Unidade",
           "Comp.",
-          hibrido ? "Norma" : null,
           "Inst. / UC / Medidor",
           "Atividade",
           "Área",
           "Carga prevista",
           "Disjuntor",
-        ].filter(Boolean),
-        doGrupo.map(({ u, ui }) =>
-          [
-            u.identificacao || `UC ${ui + 1}`,
-            u.complemento,
-            // Medição separada (híbrido): nº predial próprio, quando houver.
-            hibrido
-              ? `ND ${u.nd}` + (u.nd === "5.1" && u.nPredial ? ` · nº ${u.nPredial}` : "")
-              : null,
-            u.instalacao,
-            u.atividade,
-            _pdfVazio(u.area) ? "" : u.area + "m²",
-            cargaUC(u),
-            u.disjPara,
-          ].filter((c) => c !== null),
-        ),
+        ],
+        doGrupo.map(({ u, ui }) => [
+          u.identificacao || `UC ${ui + 1}`,
+          u.complemento,
+          _instalacaoUC(u),
+          u.atividade,
+          _pdfVazio(u.area) ? "" : u.area + "m²",
+          cargaUC(u),
+          u.disjPara,
+        ]),
         "pdf-tabela--ucs",
       );
       return;
@@ -570,6 +592,42 @@ function _pdfBlocosColetivoBT(S) {
         ]);
     });
   });
+
+  /* ---- Unidades com medição separada (híbrido) ----
+     Mesmo desenho do bloco da alteração de carga: tabelinha de quatro
+     colunas e, abaixo, o que é só dela — o tipo de pedido (ela tem o
+     seu, e não está num grupo por tipo), o número do endereço (o
+     próprio ou, vazio, o da torre) e a instalação fora da ligação nova. */
+  const separadas = ucBlocos.filter(medSeparada);
+  if (separadas.length) {
+    B.filete();
+    B.secaoDestaque("Unidades com ", "medição separada");
+    separadas.forEach((u, k) => {
+      B.subsecao(`Unidade com medição separada ${k + 1}`);
+      B.tabela(
+        ["Comp.", "Área", "Carga prevista", "Disjuntor"],
+        [
+          [
+            u.complemento,
+            _pdfVazio(u.area) ? "" : u.area + "m²",
+            cargaUC(u),
+            u.disjPara,
+          ],
+        ],
+        "pdf-tabela--uc-alterada",
+      );
+      B.campos([
+        ["Tipo de solicitação", _solicitacaoColetivoPdf(u)],
+        ["Número do endereço", u.nPredial || obra.num],
+        ["Nº da unidade/instalação", _instalacaoUC(u)],
+      ]);
+      B.campos([
+        ["Tipo de propriedade", tipoPropriedadeDe(u)],
+        ["Ramo da atividade", ramoParaPdf(u.ramo)],
+        u.mudaComplemento ? ["Novo complemento", u.novoComplemento] : null,
+      ]);
+    });
+  }
 
   _pdfObservacoesBT(B, obs);
 
@@ -626,6 +684,7 @@ function _pdfBlocosIndividualBT(S) {
   B.campos([[pessoaFisica ? "Nome" : "Razão social", prop.nome, 3]]);
   const camposProp = [
     ["E-mail", prop.email],
+    ["E-mail adicional", prop.emailAdicional],
     ["Celular", prop.celular],
     // Pessoa estrangeira não tem CPF/CNPJ: o documento é o RNE/RNM.
     prop.estrangeiro
